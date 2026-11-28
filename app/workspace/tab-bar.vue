@@ -16,6 +16,9 @@ const WorkspaceTabBar = Vue.defineComponent({
 			menuTab: /** @type {number | undefined} */ (undefined),
 			menuListeners: /** @type {AbortController | null} */ (null),
 			dropMarker: /** @type {number | null} */ (null),
+			overflowObserver: /** @type {ResizeObserver | null} */ (null),
+			canScrollLeft: false,
+			canScrollRight: false,
 		};
 	},
 	watch: {
@@ -23,16 +26,27 @@ const WorkspaceTabBar = Vue.defineComponent({
 	},
 	mounted() {
 		this.revealSelected();
+		this.updateOverflow();
+		this.overflowObserver = new ResizeObserver(this.updateOverflow);
+		this.overflowObserver.observe(this.$refs.tabs);
 		this.$el.ownerDocument.addEventListener('dragend', this.clearDropMarker, true);
 	},
 	updated() {
 		if (this.menuTab !== undefined && !this.tabs.includes(this.menuTab)) this.closeMenu();
+		this.updateOverflow();
 	},
 	beforeUnmount() {
 		this.menuListeners?.abort();
+		this.overflowObserver?.disconnect();
 		this.$el.ownerDocument.removeEventListener('dragend', this.clearDropMarker, true);
 	},
 	methods: {
+		updateOverflow() {
+			const { clientWidth, scrollWidth, scrollLeft } = /** @type {HTMLElement} */ (this.$refs.tabs);
+			// Allow for fractional scroll positions against integer layout widths.
+			this.canScrollLeft = clientWidth > 0 && scrollLeft > 1;
+			this.canScrollRight = clientWidth > 0 && scrollWidth - clientWidth - scrollLeft > 1;
+		},
 		/** @param {WheelEvent} event */
 		scrollTabs(event) {
 			const { deltaMode, deltaX, deltaY, ctrlKey } = event;
@@ -197,9 +211,9 @@ const WorkspaceTabBar = Vue.defineComponent({
 </script>
 
 <template id="workspace-tab-bar">
-	<div class="workspace-tab-bar">
+	<div class="workspace-tab-bar" :class="{ 'workspace-tab-bar--more-left': canScrollLeft, 'workspace-tab-bar--more-right': canScrollRight }">
 		<div ref="tabs" class="workspace-tab-bar__tabs" role="tablist" aria-label="Open views"
-			@wheel="scrollTabs" @dragover="previewDrop" @dragleave="leaveDrop" @drop="dropTab">
+			@scroll.passive="updateOverflow" @wheel="scrollTabs" @dragover="previewDrop" @dragleave="leaveDrop" @drop="dropTab">
 			<div v-for="(id, index) in tabs" :key="id" class="workspace-tab" :class="{ 'workspace-tab--selected': selected === id }" role="presentation"
 				@mousedown.middle.prevent @auxclick.middle.prevent="$emit('close', id)">
 				<button :id="prefix + '-tab-' + id" class="workspace-tab__select" type="button" role="tab"
@@ -230,7 +244,17 @@ const WorkspaceTabBar = Vue.defineComponent({
 <style>
 .workspace-tab-bar { position: relative; display: flex; flex: 1; min-width: 0; }
 .workspace-tab-bar__tabs { display: flex; flex: 1; min-width: 0; overflow: auto hidden; scrollbar-width: none; }
-.workspace-tab-bar__insertion { position: absolute; top: 3px; bottom: 3px; width: 2px; border-radius: 1px; background: var(--workspace-accent); pointer-events: none; }
+.workspace-tab-bar--more-left::before, .workspace-tab-bar--more-right::after {
+	content: '';
+	position: absolute;
+	inset-block: 0 1px;
+	width: min(18px, 20%);
+	background: linear-gradient(var(--fade-direction), color-mix(in srgb, var(--workspace-surface) 95%, transparent), transparent);
+	pointer-events: none;
+}
+.workspace-tab-bar--more-left::before { --fade-direction: to right; left: 0; }
+.workspace-tab-bar--more-right::after { --fade-direction: to left; right: 0; }
+.workspace-tab-bar__insertion { position: absolute; z-index: 1; top: 3px; bottom: 3px; width: 2px; border-radius: 1px; background: var(--workspace-accent); pointer-events: none; }
 .workspace-tab { display: flex; align-items: center; flex: 0 0 auto; min-width: 0; max-width: 100%; border-right: 1px solid var(--workspace-border); }
 .workspace-tab:has(> .workspace-tab__select:focus-visible) { outline: 2px solid var(--workspace-accent); outline-offset: -2px; }
 .workspace-tab--selected { background: var(--workspace-background); box-shadow: inset 0 2px var(--workspace-border); color: var(--workspace-text); }
