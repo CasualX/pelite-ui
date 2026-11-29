@@ -17,6 +17,7 @@
 <link rel="component" href="pe/views/version-info.vue" dynamic>
 <link rel="component" href="pe/views/resources.vue" dynamic>
 <link rel="component" href="pe/views/images.vue" dynamic>
+<link rel="component" href="pe/views/dialogs.vue" dynamic>
 <link rel="component" href="pe/views/scanner.vue" dynamic>
 <link rel="component" href="pe/views/facts.vue" dynamic>
 <link rel="component" href="pe/views/address-converter.vue" dynamic>

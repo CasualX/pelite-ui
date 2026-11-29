@@ -50,6 +50,7 @@ const workspaceIcons = {
 	sections: 'M4 4h16v16H4V4ZM4 9h16M9 9v11M4 14h16',
 	imports: 'M4 5h7M4 12h16M4 19h7M16 8l4 4-4 4',
 	resources: 'm12 3 9 5-9 5-9-5 9-5ZM3 8v9l9 5 9-5V8M12 13v9',
+	dialogs: 'M3 5h18v14H3zM3 9h18M12 15h6',
 	scanner: 'M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4M8 12h8M12 8v8',
 };
 
@@ -78,6 +79,7 @@ const workspaceViewGroups = [
 		{ id: 'version', title: 'Version Info', singleton: true, icon: workspaceIcons.document, isAvailable: isVersionInfoAvailable, prepare: prepareVersionInfoView },
 		{ id: 'manifest', title: 'Manifest', singleton: true, icon: workspaceIcons.document, isAvailable: isManifestAvailable, prepare: prepareManifestView },
 		{ id: 'images', title: 'Images', singleton: true, icon: workspaceIcons.resources, isAvailable: isImagesAvailable, prepare: prepareImagesView },
+		{ id: 'dialogs', title: 'Dialogs', singleton: true, icon: workspaceIcons.dialogs, isAvailable: isDialogsAvailable, prepare: prepareDialogsView },
 	] },
 	{ id: 'analysis', title: 'Analysis', views: [
 		{ id: 'facts', title: 'Facts', singleton: true, icon: workspaceIcons.resources, prepare: prepareFactsView },
