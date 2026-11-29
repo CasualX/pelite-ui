@@ -25,6 +25,11 @@ const resourceSignatures = [
 
 const resourceTextPreviewLimit = 64 * 1024;
 
+/** @param {PeLite.ResourceName | null} type */
+function isBitmapResourceType(type) {
+	return type === '#BITMAP' || type === '#BITMAPS' || type === '#2' || type === 2;
+}
+
 /** Windows bitmap resources contain a DIB without the 14-byte BMP file header.
  * @param {Uint8Array} bytes @returns {ArrayBuffer | undefined}
  */
@@ -73,7 +78,7 @@ function describeResource(bytes, type, codePage) {
 	const match = resourceSignatures.find(({ signature, offset, prefix }) =>
 		header.startsWith(signature, offset) && (!prefix || header.startsWith(prefix)));
 	if (match) return { format: match.format };
-	if (type === '#BITMAP' || type === '#2') {
+	if (isBitmapResourceType(type)) {
 		return {
 			format: { label: 'Device-independent bitmap', mime: 'image/bmp', extension: 'dib' },
 			bitmapHeader: resourceBitmapHeader(bytes),

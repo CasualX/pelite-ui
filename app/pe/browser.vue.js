@@ -69,7 +69,7 @@ const workspaceViewGroups = [
 		{ id: 'resources', title: 'Resources', singleton: true, icon: workspaceIcons.resources, isAvailable: createIsDirectoryAvailable(peDirectoryIndex.resources), prepare: prepareResourcesView },
 		{ id: 'version', title: 'Version Info', singleton: true, icon: workspaceIcons.document, isAvailable: isVersionInfoAvailable, prepare: prepareVersionInfoView },
 		{ id: 'manifest', title: 'Manifest', singleton: true, icon: workspaceIcons.document, isAvailable: isManifestAvailable, prepare: prepareManifestView },
-		{ id: 'icons-cursors', title: 'Icons & Cursors', singleton: true, icon: workspaceIcons.resources, isAvailable: isIconsCursorsAvailable, prepare: prepareIconsCursorsView },
+		{ id: 'images', title: 'Images', singleton: true, icon: workspaceIcons.resources, isAvailable: isImagesAvailable, prepare: prepareImagesView },
 	] },
 	{ id: 'analysis', title: 'Analysis', views: [
 		{ id: 'facts', title: 'Facts', singleton: true, icon: workspaceIcons.resources, prepare: prepareFactsView },

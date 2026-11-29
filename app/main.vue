@@ -189,7 +189,7 @@ app.component('view-load-config', ViewLoadConfig);
 app.component('view-manifest', ViewManifest);
 app.component('view-version-info', ViewVersionInfo);
 app.component('view-resources', ViewResources);
-app.component('view-icons-cursors', ViewIconsCursors);
+app.component('view-images', ViewImages);
 app.component('view-scanner', ViewScanner);
 app.component('view-facts', ViewFacts);
 app.component('view-address-converter', ViewAddressConverter);
