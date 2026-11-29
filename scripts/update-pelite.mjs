@@ -26,7 +26,8 @@ let revision = null;
 let sourceModified = null;
 try {
 	revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: packageRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-	sourceModified = execFileSync('git', ['diff', 'HEAD', '--', 'src', 'rust', 'scripts', 'package.json', 'tsconfig.json'], { cwd: packageRoot, stdio: ['ignore', 'pipe', 'ignore'] }).length > 0;
+	const buildSources = ['src', 'rust', 'scripts', 'package.json', 'package-lock.json', 'tsconfig.json', ':(top)src', ':(top)binfact', ':(top)Cargo.toml', ':(top)Cargo.lock'];
+	sourceModified = execFileSync('git', ['diff', 'HEAD', '--', ...buildSources], { cwd: packageRoot, stdio: ['ignore', 'pipe', 'ignore'] }).length > 0;
 } catch {}
 writeFileSync(resolve(destination, 'pelite-source.json'), JSON.stringify({
   repository: 'https://github.com/CasualX/pelite', revision, sourceModified,

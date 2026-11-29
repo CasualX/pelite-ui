@@ -69,7 +69,7 @@ const ViewImages = Vue.defineComponent({
 				const kind = resourceImageKinds[entry.kind];
 				const name = typeof entry.name === 'number' ? `#${entry.name}` : entry.name;
 				const languageLabel = entry.language == null ? '' : ` (${entry.language})`;
-				const label = `${kind.label} ${name}${languageLabel}`;
+				const label = `${name}${languageLabel}`;
 				const stem = [kind.label.toLowerCase(), entry.name, entry.language].filter(part => part != null)
 					.join('-').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_');
 				const needsHeader = entry.kind === 'bitmaps' && (entry.bytes[0] !== 0x42 || entry.bytes[1] !== 0x4d);
