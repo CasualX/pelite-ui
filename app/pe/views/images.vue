@@ -10,9 +10,8 @@ const resourceImageKinds = {
 /** @typedef {{ kind: keyof typeof resourceImageKinds, name: PeLite.ResourceName, language?: PeLite.ResourceName | null, bytes: Uint8Array }} ResourceImage */
 /** @typedef {{ entries: ResourceImage[] }} ImagesViewData */
 
-/** @param {PeLite.PeFile} peFile */
-function* bitmapResources(peFile) {
-	const tree = peFile.resourcesTree();
+/** @param {ReturnType<ReadResourceTree>} tree */
+function* bitmapResources(tree) {
 	if (tree instanceof Error || tree === null) return;
 	for (const type of tree) {
 		if (!isBitmapResourceType(type.name)) continue;
@@ -27,12 +26,12 @@ function* bitmapResources(peFile) {
 	}
 }
 
-/** @param {PeDocument} context @param {PeLite.PeHeaders | undefined} headers @returns {boolean} */
-function isImagesAvailable(context, headers) {
+/** @type {ViewAvailability} */
+function isImagesAvailable(context, headers, readResourceTree) {
 	const { peFile } = context;
 	if ([peFile.resourcesListIcons(), peFile.resourcesListCursors()]
 		.some(names => names !== null && !(names instanceof Error) && names.length > 0)) return true;
-	return createIsDirectoryAvailable(peDirectoryIndex.resources)(context, headers) && !bitmapResources(peFile).next().done;
+	return createIsDirectoryAvailable(peDirectoryIndex.resources)(context, headers) && !bitmapResources(readResourceTree()).next().done;
 }
 
 /** @param {PeDocument} context @returns {ViewContent} */
@@ -54,7 +53,7 @@ function prepareImagesView(context) {
 			entries.push({ kind, name, bytes });
 		}
 	}
-	for (const { name, language, bytes } of bitmapResources(context.peFile)) {
+	for (const { name, language, bytes } of bitmapResources(context.peFile.resourcesTree())) {
 		entries.push({ kind: 'bitmaps', name, language, bytes: Uint8Array.from(atob(bytes), char => char.charCodeAt(0)) });
 	}
 	return { component: 'view-images', data: { entries } };

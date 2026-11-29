@@ -1,4 +1,5 @@
-/** @typedef {(context: PeDocument, headers: PeLite.PeHeaders | undefined) => boolean} ViewAvailability */
+/** @typedef {() => PeLite.PeResourceTreeEntry[] | null | Error} ReadResourceTree */
+/** @typedef {(context: PeDocument, headers: PeLite.PeHeaders | undefined, readResourceTree: ReadResourceTree) => boolean} ViewAvailability */
 /** @typedef {{ id: string, title: string, icon: string, singleton: boolean, sidebarKey?: string, target?: 'tab' | 'window', isAvailable?: ViewAvailability, prepare?: (context: PeDocument, data?: unknown) => ViewContent }} ViewDefinition */
 /** @typedef {{ id: string, title: string | undefined, views: ViewDefinition[] }} ViewGroup */
 /** @typedef {ViewDefinition & { available: boolean }} ViewMenuEntry */
@@ -10,11 +11,18 @@
 function createWorkspaceViewGroups(context) {
 	const result = context.peFile.headers();
 	const headers = result instanceof Error ? undefined : result;
+	// Resource views share one lazy tree read for this availability pass.
+	/** @type {ReturnType<ReadResourceTree> | undefined} */
+	let resources;
+	const readResourceTree = () => {
+		if (resources === undefined) resources = context.peFile.resourcesTree();
+		return resources;
+	};
 	return workspaceViewGroups.map(group => ({
 		...group,
 		views: group.views.map(view => ({
 			...view,
-			available: !!view.prepare && (view.isAvailable?.(context, headers) ?? true),
+			available: !!view.prepare && (view.isAvailable?.(context, headers, readResourceTree) ?? true),
 		})),
 	}));
 }
@@ -31,7 +39,7 @@ const peDirectoryIndex = {
 	loadConfig: 10,
 };
 
-/** @param {number} index @returns {ViewAvailability} */
+/** @param {number} index @returns {(context: PeDocument, headers: PeLite.PeHeaders | undefined) => boolean} */
 function createIsDirectoryAvailable(index) {
 	return (_context, headers) => !!headers?.DataDirectory[index]?.VirtualAddress;
 }
