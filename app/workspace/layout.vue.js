@@ -1,4 +1,5 @@
 /** @typedef {'row' | 'column'} WorkspaceDirection */
+/** @typedef {'start' | 'end' | 'top' | 'bottom' | 'center'} WorkspaceDropZone */
 /** @typedef {{ type: 'pane', id: number, tabs: number[], selected: number | undefined, tabHistory: number[] }} WorkspacePaneNode */
 /** @typedef {{ type: 'split', id: number, direction: WorkspaceDirection, ratio: number, first: WorkspaceNode, second: WorkspaceNode }} WorkspaceSplitNode */
 /** @typedef {WorkspacePaneNode | WorkspaceSplitNode} WorkspaceNode */
@@ -115,16 +116,25 @@ class WorkspaceLayout {
 		return true;
 	}
 
-	/** @param {number} paneId @param {WorkspaceDirection} direction @param {number} [viewId] */
-	split(paneId, direction, viewId) {
-		const pane = this.panes.find(item => item.id === paneId);
-		viewId ??= pane?.selected;
-		if (!pane || viewId === undefined || !pane.tabs.includes(viewId)) return false;
-		const second = this.createPane();
-		second.tabs.push(viewId);
-		this.removeTab(pane, viewId);
-		this.replaceNode(paneId, { type: 'split', id: this.nextNodeId++, direction, ratio: 0.5, first: pane, second });
-		this.selectTab(second, viewId);
+	/** Split a pane and move a tab from any pane into the new half, before the target when requested.
+	 * @param {number} paneId @param {WorkspaceDirection} direction @param {number} [viewId] @param {boolean} [before]
+	 */
+	split(paneId, direction, viewId, before = false) {
+		const panes = this.panes;
+		const target = panes.find(pane => pane.id === paneId);
+		viewId ??= target?.selected;
+		if (!target?.tabs.length || viewId === undefined) return false;
+		const source = panes.find(pane => pane.tabs.includes(viewId));
+		if (!source || (source === target && source.tabs.length === 1)) return false;
+		const created = this.createPane();
+		created.tabs.push(viewId);
+		this.removeTab(source, viewId);
+		this.replaceNode(paneId, {
+			type: 'split', id: this.nextNodeId++, direction, ratio: 0.5,
+			first: before ? created : target, second: before ? target : created,
+		});
+		this.selectTab(created, viewId);
+		if (source !== target) this.closeEmptyPane(source.id);
 		return true;
 	}
 

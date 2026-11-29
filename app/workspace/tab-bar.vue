@@ -10,7 +10,7 @@ const WorkspaceTabBar = Vue.defineComponent({
 		prefix: { type: String, required: true },
 		tabDragType: { type: String, required: true },
 	},
-	emits: ['select', 'close', 'split', 'float', 'move-tab', 'duplicate'],
+	emits: ['select', 'close', 'split', 'float', 'move-tab', 'duplicate', 'start-tab-drag'],
 	data() {
 		return {
 			menuTab: /** @type {number | undefined} */ (undefined),
@@ -42,7 +42,9 @@ const WorkspaceTabBar = Vue.defineComponent({
 	},
 	methods: {
 		updateOverflow() {
-			const { clientWidth, scrollWidth, scrollLeft } = /** @type {HTMLElement} */ (this.$refs.tabs);
+			const bar = /** @type {HTMLElement | null} */ (this.$refs.tabs);
+			if (!bar) return;
+			const { clientWidth, scrollWidth, scrollLeft } = bar;
 			// Allow for fractional scroll positions against integer layout widths.
 			this.canScrollLeft = clientWidth > 0 && scrollLeft > 1;
 			this.canScrollRight = clientWidth > 0 && scrollWidth - clientWidth - scrollLeft > 1;
@@ -72,10 +74,25 @@ const WorkspaceTabBar = Vue.defineComponent({
 		/** @param {DragEvent} event @param {number} id */
 		startDrag(event, id) {
 			const transfer = event.dataTransfer;
-			if (!transfer) return;
+			const tab = (/** @type {HTMLElement} */ (event.currentTarget)).parentElement;
+			if (!transfer || !tab) return;
 			this.closeMenu();
 			transfer.setData(this.tabDragType, String(id));
 			transfer.effectAllowed = 'move';
+
+			// Render outside the scrolling strip so a partially visible tab still has a full preview.
+			const { left, top, width, height } = tab.getBoundingClientRect();
+			const image = /** @type {HTMLElement} */ (tab.cloneNode(true));
+			image.classList.add('workspace-tab--drag-image');
+			image.style.width = `${width}px`;
+			image.style.height = `${height}px`;
+			image.inert = true;
+			image.querySelector('[id]')?.removeAttribute('id');
+			this.$el.append(image);
+			transfer.setDragImage(image, Math.round(event.clientX - left), Math.round(event.clientY - top));
+			requestAnimationFrame(() => image.remove());
+
+			this.$emit('start-tab-drag', id);
 		},
 		/** @param {HTMLElement} bar @param {number} x */
 		insertionPoint(bar, x) {
@@ -234,8 +251,10 @@ const WorkspaceTabBar = Vue.defineComponent({
 			@keydown.up.prevent="navigateMenu" @keydown.down.prevent="navigateMenu" @keydown.home.prevent="navigateMenu" @keydown.end.prevent="navigateMenu">
 			<button type="button" role="menuitem" tabindex="-1" @click="choose('duplicate')">Duplicate tab</button>
 			<hr>
-			<button type="button" role="menuitem" tabindex="-1" @click="choose('row')">Split right</button>
-			<button type="button" role="menuitem" tabindex="-1" @click="choose('column')">Split down</button>
+			<template v-if="tabs.length > 1">
+				<button type="button" role="menuitem" tabindex="-1" @click="choose('row')">Split right</button>
+				<button type="button" role="menuitem" tabindex="-1" @click="choose('column')">Split down</button>
+			</template>
 			<button type="button" role="menuitem" tabindex="-1" @click="choose('float')">Float window</button>
 		</div>
 	</div>
@@ -260,6 +279,8 @@ const WorkspaceTabBar = Vue.defineComponent({
 .workspace-tab--selected { background: var(--workspace-background); box-shadow: inset 0 2px var(--workspace-border); color: var(--workspace-text); }
 .workspace-pane--focused .workspace-tab--selected { box-shadow: inset 0 2px var(--workspace-accent); }
 .workspace-tab:not(.workspace-tab--selected):hover { --tab-hover-tint: light-dark(#fff8, #fff1); background-image: linear-gradient(var(--tab-hover-tint), var(--tab-hover-tint)); }
+.workspace-tab--drag-image { position: fixed; top: 0; left: 0; box-sizing: border-box; max-width: none; pointer-events: none; }
+.workspace-tab--drag-image:not(.workspace-tab--selected) { background: var(--workspace-surface); }
 .workspace-tab__select { display: flex; align-items: center; align-self: stretch; gap: 6px; min-width: 0; max-width: 220px; padding: 0 2px 0 12px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .workspace-tab__icon { flex-shrink: 0; width: 16px; height: 16px; }
 .workspace-tab__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -267,7 +288,7 @@ const WorkspaceTabBar = Vue.defineComponent({
 .workspace-tab__select:focus-visible { outline: none; }
 .workspace-tab__close { flex-shrink: 0; margin-right: 3px; }
 .workspace-tab__close > span { display: inline-block; translate: -1px -1px; }
-.workspace-tab:not(.workspace-tab--selected, :hover) > .workspace-tab__close { visibility: hidden; }
+.workspace-tab:not(.workspace-tab--selected, .workspace-tab--drag-image, :hover) > .workspace-tab__close { visibility: hidden; }
 .workspace-tab--selected > .workspace-tab__close { color: inherit; }
 .workspace-tab--selected > .workspace-tab__close:hover { background: color-mix(in srgb, var(--workspace-accent) 24%, var(--workspace-background)); }
 .workspace-tab-bar__menu { position: fixed; inset: auto; margin: 0; padding: 4px; border: 1px solid var(--workspace-border); background: var(--workspace-surface); color: var(--workspace-text); box-shadow: 0 0 4px #0004, 0 2.5px 8px #0006; }

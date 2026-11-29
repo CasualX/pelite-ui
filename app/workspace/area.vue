@@ -29,6 +29,7 @@ const WorkspaceArea = Vue.defineComponent({
 			scrollPositions: Vue.markRaw(new Map(/** @type {[number, { left: number, top: number }][]} */ ([]))),
 			areaSize: { width: 0, height: 0 },
 			resizeObserver: /** @type {ResizeObserver | null} */ (null),
+			draggedTab: /** @type {number | undefined} */ (undefined),
 		};
 	},
 	computed: {
@@ -45,6 +46,7 @@ const WorkspaceArea = Vue.defineComponent({
 	},
 	mounted() {
 		const area = /** @type {HTMLElement} */ (this.$el);
+		area.ownerDocument.addEventListener('dragend', this.clearTabDrag, true);
 		this.resizeObserver = new ResizeObserver(() => {
 			this.areaSize = { width: area.clientWidth, height: area.clientHeight };
 		});
@@ -79,7 +81,10 @@ const WorkspaceArea = Vue.defineComponent({
 			}
 		}
 	},
-	beforeUnmount() { this.resizeObserver?.disconnect(); },
+	beforeUnmount() {
+		this.resizeObserver?.disconnect();
+		this.$el.ownerDocument.removeEventListener('dragend', this.clearTabDrag, true);
+	},
 	methods: {
 		rememberLayout() {
 			this.renderedLayout.root = this.layout.root;
@@ -114,7 +119,22 @@ const WorkspaceArea = Vue.defineComponent({
 		/** @param {number} paneId @param {number} viewId @param {WorkspaceDirection} direction */
 		splitPane(paneId, viewId, direction) { if (this.layout.split(paneId, direction, viewId)) this.focusControl(); },
 		/** @param {number} paneId @param {number} viewId @param {number} index */
-		moveTab(paneId, viewId, index) { if (this.layout.moveTab(viewId, paneId, index)) this.focusControl(); },
+		moveTab(paneId, viewId, index) {
+			this.clearTabDrag();
+			if (this.layout.moveTab(viewId, paneId, index)) this.focusControl();
+		},
+		/** @param {WorkspacePaneNode} pane @param {number} viewId @param {WorkspaceDropZone} zone */
+		dropOnPane(pane, viewId, zone) {
+			if (zone === 'center') {
+				this.moveTab(pane.id, viewId, pane.tabs.length);
+				return;
+			}
+			this.clearTabDrag();
+			const direction = zone === 'start' || zone === 'end' ? 'row' : 'column';
+			const before = zone === 'start' || zone === 'top';
+			if (this.layout.split(pane.id, direction, viewId, before)) this.focusControl();
+		},
+		clearTabDrag() { this.draggedTab = undefined; },
 		/** @param {DragEvent} event */
 		rejectTabDrop(event) {
 			const transfer = event.dataTransfer;
@@ -149,7 +169,8 @@ const WorkspaceArea = Vue.defineComponent({
 	<section class="workspace-area" aria-label="Workspace" @dragover="rejectTabDrop">
 		<div class="workspace-area__docked">
 			<workspace-split :node="layout.root" v-slot="{ pane }">
-				<workspace-pane :pane="pane" :views-by-id="viewsById" :prefix="prefix" :tab-drag-type="tabDragType" :can-close="layout.root.type === 'split'"
+				<workspace-pane :pane="pane" :views-by-id="viewsById" :prefix="prefix" :tab-drag-type="tabDragType" :dragged-tab="draggedTab"
+					:can-close="layout.root.type === 'split'" @start-tab-drag="draggedTab = $event" @drop-on-pane="(id, zone) => dropOnPane(pane, id, zone)"
 					:focused="layout.focused.type === 'pane' && layout.focused.id === pane.id" @focus-pane="layout.focusPane(pane.id)"
 					@select="layout.activate($event)" @close="requestClose" @split="(id, direction) => splitPane(pane.id, id, direction)"
 					@move-tab="(id, index) => moveTab(pane.id, id, index)" @duplicate="requestDuplicate"
