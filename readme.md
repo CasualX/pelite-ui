@@ -17,6 +17,10 @@ The matching JavaScript, WASM, type declarations, and license are vendored in
 checkout or Rust build is needed. Serve `dist` over HTTP to use the inspector.
 GitHub Pages deploys the same committed assets.
 
+## Example DLL
+
+**Try an example** opens the bundled x64 `sample64.dll`.
+
 ## Facts analysis
 
 Open a PE file, then choose **Analysis → Facts**. Two horizontal views separate

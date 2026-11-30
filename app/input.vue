@@ -1,5 +1,5 @@
 <script>
-/** @typedef {{ name: string, label: string, architecture: string, url: string }} ExampleBinary */
+/** @typedef {{ name: string, architecture: string, url: string }} ExampleBinary */
 
 const AppInput = Vue.defineComponent({
 	template: '#app-input',
@@ -12,8 +12,7 @@ const AppInput = Vue.defineComponent({
 		return {
 			dragDepth: 0,
 			examples: /** @type {ExampleBinary[]} */ ([
-				{ name: 'zlib1-x86.dll', label: 'zlib1.dll', architecture: 'x86', url: './examples/zlib1-x86.dll' },
-				{ name: 'zlib1-x64.dll', label: 'zlib1.dll', architecture: 'x64', url: './examples/zlib1-x64.dll' },
+				{ name: 'sample64.dll', architecture: 'x64', url: './examples/sample64.dll' },
 			]),
 		};
 	},
@@ -73,7 +72,7 @@ const AppInput = Vue.defineComponent({
 				<div class="app-input__example-list">
 					<button v-for="example in examples" :key="example.name" class="app-input__example"
 						type="button" :disabled="loading" @click="$emit('example', example)">
-						<span>{{ example.label }}</span>
+						<span>{{ example.name }}</span>
 						<span class="app-input__architecture">{{ example.architecture }}</span>
 					</button>
 				</div>
@@ -144,17 +143,14 @@ const AppInput = Vue.defineComponent({
 .app-input__choose:focus-visible, .app-input__example:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
 .app-input__examples { padding: 16px var(--input-inset) 20px; border-top: 1px solid var(--color-border); }
 .app-input__examples h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
-.app-input__example-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.app-input__example { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-background); color: var(--color-text); text-align: left; font: 13px var(--input-mono); cursor: pointer; }
+.app-input__example-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.app-input__example { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-background); color: var(--color-text); text-align: left; font: 13px var(--input-mono); cursor: pointer; }
 .app-input__example:hover:not(:disabled) { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); }
 .app-input__architecture { color: var(--color-muted); }
 .app-input__error { margin: 14px 0 0; color: var(--color-danger); font-size: 14px; overflow-wrap: anywhere; }
 .app-input__privacy { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px var(--input-inset); border-top: 1px solid var(--color-border); background: var(--color-background); color: var(--color-muted); font-size: 12px; }
 @media (max-width: 580px) {
 	.app-input__hex-tail { display: none; }
-}
-@media (max-width: 370px) {
-	.app-input__example-list { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
 	.app-input::after, .app-input__panel { transition: none; }
