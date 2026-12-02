@@ -14,7 +14,7 @@ const WorkspacePane = Vue.defineComponent({
 		focused: Boolean,
 		canClose: Boolean,
 	},
-	emits: ['focus-pane', 'select', 'close', 'split', 'float', 'close-pane', 'move-tab', 'duplicate', 'start-tab-drag', 'drop-on-pane'],
+	emits: ['focus-pane', 'select', 'close', 'float', 'close-pane', 'move-tab', 'duplicate', 'start-tab-drag', 'drop-on-pane'],
 	data() {
 		return { dropZone: /** @type {WorkspaceDropZone | null} */ (null) };
 	},
@@ -79,7 +79,7 @@ const WorkspacePane = Vue.defineComponent({
 			<workspace-tab-bar :tabs="pane.tabs" :selected="pane.selected" :views-by-id="viewsById" :prefix="prefix" :tab-drag-type="tabDragType"
 				@select="$emit('select', $event)" @close="$emit('close', $event)"
 				@move-tab="(id, index) => $emit('move-tab', id, index)" @duplicate="$emit('duplicate', $event)"
-				@split="(id, direction) => $emit('split', id, direction)" @float="$emit('float', $event)"
+				@float="$emit('float', $event)"
 				@start-tab-drag="$emit('start-tab-drag', $event)"></workspace-tab-bar>
 		</div>
 		<div class="workspace-pane__body" @dragover="previewDrop" @dragleave="leaveDrop" @drop="dropTab">

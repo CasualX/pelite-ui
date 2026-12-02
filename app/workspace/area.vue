@@ -116,8 +116,6 @@ const WorkspaceArea = Vue.defineComponent({
 				this.$el.ownerDocument.getElementById(`${this.prefix}-${key}`)?.focus({ preventScroll: true });
 			});
 		},
-		/** @param {number} paneId @param {number} viewId @param {WorkspaceDirection} direction */
-		splitPane(paneId, viewId, direction) { if (this.layout.split(paneId, direction, viewId)) this.focusControl(); },
 		/** @param {number} paneId @param {number} viewId @param {number} index */
 		moveTab(paneId, viewId, index) {
 			this.clearTabDrag();
@@ -172,7 +170,7 @@ const WorkspaceArea = Vue.defineComponent({
 				<workspace-pane :pane="pane" :views-by-id="viewsById" :prefix="prefix" :tab-drag-type="tabDragType" :dragged-tab="draggedTab"
 					:can-close="layout.root.type === 'split'" @start-tab-drag="draggedTab = $event" @drop-on-pane="(id, zone) => dropOnPane(pane, id, zone)"
 					:focused="layout.focused.type === 'pane' && layout.focused.id === pane.id" @focus-pane="layout.focusPane(pane.id)"
-					@select="layout.activate($event)" @close="requestClose" @split="(id, direction) => splitPane(pane.id, id, direction)"
+					@select="layout.activate($event)" @close="requestClose"
 					@move-tab="(id, index) => moveTab(pane.id, id, index)" @duplicate="requestDuplicate"
 					@float="floatView" @close-pane="closePane(pane.id)">
 					<workspace-outlet :key="pane.id" :target="'pane-' + pane.id" @register="registerOutlet" @unregister="unregisterOutlet"></workspace-outlet>
