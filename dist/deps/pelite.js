@@ -403,7 +403,7 @@ export function demangle(name) {
 
 /** Missing fields in older load-config revisions are zero-filled in image.
  * Offsets are byte offsets from the start of the load configuration directory.
- * @typedef {{ image: PeLoadConfigImage, offsets: Record<keyof PeLoadConfigImage, number>, size: number, security_cookie: number | null, se_handler_table: number[] | null }} PeLoadConfig
+ * @typedef {{ image: PeLoadConfigImage, offsets: Record<keyof PeLoadConfigImage, number>, size: number, security_cookie: number | bigint | null, se_handler_table: number[] | null }} PeLoadConfig
  */
 
 /** @typedef {{ BeginAddress: number, EndAddress: number, UnwindData: number }} PeRuntimeFunctionImage */
@@ -445,13 +445,22 @@ export function demangle(name) {
  */
 
 /** @typedef {{ format: 'NB10', image: PeCodeView20Image, pdb_file_name: string } | { format: 'RSDS', image: PeCodeView70Image, pdb_file_name: string }} PeCodeView */
+/** @typedef {{ ulOffStart: number, cbProcSize: number, cdwLocals: number, cdwParams: number, cbProlog: number, fFlags: number }} PeFpoFunction */
+/** @typedef {{ functions: PeFpoFunction[] }} PeFpo */
 /** Unicode debug names retain their UTF-16 code units. @typedef {{ image: PeDebugMiscImage, name: string | number[] }} PeDebugMisc */
+/** @typedef {{ data: number[] }} PeDebugReserved10 */
+/** @typedef {{ PreVCPP: number, CCPP: number, GS: number, SDL: number, GuardN: number | null }} PeDebugVcFeature */
 /** @typedef {{ rva: number, size: number, name: string }} PePgoSection */
 /** These are serialized Rust results, not JavaScript Error instances.
  * @typedef {{ signature: string, sections: ({ Ok: PePgoSection, Err?: never } | { Err: string, Ok?: never })[] }} PePgo
  */
-/** Unsupported or unreadable debug entries have null content/type.
- * @typedef {{ image: PeDebugDirectoryImage, type: string | null, entry: PeCodeView | PeDebugMisc | PePgo | null }} PeDebugDirectoryEntry
+/** @typedef {Record<string, never>} PeIltcg */
+/** The build hash is a lowercase hex string when present. @typedef {{ hash: string | null }} PeDebugRepro */
+/** @typedef {{ uncompressed_size: number, compressed_size: number }} PeEmbeddedPortablePdb */
+/** The checksum is a lowercase hex string. @typedef {{ algorithm: string, checksum: string }} PePdbChecksum */
+/** @typedef {{ bits: number, flags: string[] }} PeExDllChars */
+/** Unsupported entries have null content. Malformed supported entries contain a `$error` object.
+ * @typedef {{ image: PeDebugDirectoryImage, type: string | null, entry: PeCodeView | PeFpo | PeDebugMisc | PeDebugReserved10 | PeDebugVcFeature | PePgo | PeIltcg | PeDebugRepro | PeEmbeddedPortablePdb | PePdbChecksum | PeExDllChars | { $error: string } | null }} PeDebugDirectoryEntry
  */
 
 /** @typedef {{ dwLength: number, wRevision: number, wCertificateType: number }} PeCertificateImage */
@@ -471,7 +480,7 @@ export function demangle(name) {
 /**
  * Parsed TLS directory. A null callback array can mean an absent pointer or unreadable data;
  * image.AddressOfCallBacks distinguishes the absent pointer (zero).
- * @typedef {{ image: Record<string, number | bigint> & { AddressOfCallBacks: number | bigint }, raw_data: string | null, slot: number | null, callbacks: number[] | bigint[] | null }} PeTls
+ * @typedef {{ image: Record<string, number | bigint> & { AddressOfCallBacks: number | bigint }, raw_data: string | null, callbacks: number[] | bigint[] | null }} PeTls
  */
 
 /**

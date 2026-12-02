@@ -1,11 +1,11 @@
 {
   "repository": "https://github.com/CasualX/pelite",
-  "revision": "f102a08cbd5dc7b94abad24ac87b7c15489a26d5",
+  "revision": "0405493d08fd0ed5d637d61646545ae74811574b",
   "sourceModified": false,
   "sha256": {
-    "pelite.js": "75923aea13cffec1303443beaa25143a72438b8291f73d827dfd8bbdfb44b6c4",
-    "pelite.wasm": "ab523e18438ae9c84776608360e9902a51d8ab54057742da03799fe2d0a2b65d",
-    "pelite.d.ts": "f12a0c0787c7b7e3f7c5e976375f8b06ff3341153511697280767542da2f694a",
+    "pelite.js": "ecd7ab7e51e9c4936fd6f4805b99f0bdf19ea26f4ba85b718e1c64ba0943017c",
+    "pelite.wasm": "42b6b07158149a0f05103bf24e1ab22b5782e2885d6ce9fb88ebdbe6086869de",
+    "pelite.d.ts": "cf53c64bb72160d95b06ddaecf23a557d48ec484fc382c1648fdc7028329e3dd",
     "pelite-license.txt": "0af1600996700ecb4c80f2a15385e841c3f38dfaef958222cc6449d194f6b678"
   }
 }

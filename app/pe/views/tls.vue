@@ -6,7 +6,7 @@ function prepareTlsView(context) {
 	const directory = context.peFile.tls();
 	if (directory instanceof Error) throw directory;
 	if (directory === null) throw new Error('The directory is unavailable.');
-	return { component: 'view-tls', data: { directory, fields: { ...directory.image, 'TLS slot RVA': directory.slot } } };
+	return { component: 'view-tls', data: { directory, fields: directory.image } };
 }
 
 const ViewTls = Vue.defineComponent({
@@ -18,10 +18,7 @@ const ViewTls = Vue.defineComponent({
 			headerColumns: /** @type {PropertyGridColumn[]} */ ([
 				{ title: 'Field', width: 'clamp(11rem, 26.5cqi, 16rem)', format: (value, field) => String(field) },
 				{ title: 'Value', width: '10rem', style: { textAlign: 'right' }, format: formatPropertyGridHex,
-					kind: (value, field) => {
-						if (field === 'TLS slot RVA') return typeof value === 'number' ? 'rva' : undefined;
-						return value && addresses.includes(String(field)) ? 'va' : undefined;
-					},
+					kind: (value, field) => value && addresses.includes(String(field)) ? 'va' : undefined,
 				},
 			]),
 			callbackColumns: /** @type {PropertyGridColumn[]} */ ([{ title: 'Callback VA', width: '11rem', kind: 'va', style: { textAlign: 'right' }, format: formatPropertyGridHex }]),

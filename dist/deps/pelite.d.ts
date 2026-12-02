@@ -678,7 +678,7 @@ export type PeLoadConfig = {
     image: PeLoadConfigImage;
     offsets: Record<keyof PeLoadConfigImage, number>;
     size: number;
-    security_cookie: number | null;
+    security_cookie: number | bigint | null;
     se_handler_table: number[] | null;
 };
 export type PeRuntimeFunctionImage = {
@@ -736,12 +736,33 @@ export type PeCodeView = {
     image: PeCodeView70Image;
     pdb_file_name: string;
 };
+export type PeFpoFunction = {
+    ulOffStart: number;
+    cbProcSize: number;
+    cdwLocals: number;
+    cdwParams: number;
+    cbProlog: number;
+    fFlags: number;
+};
+export type PeFpo = {
+    functions: PeFpoFunction[];
+};
 /**
  * Unicode debug names retain their UTF-16 code units.
  */
 export type PeDebugMisc = {
     image: PeDebugMiscImage;
     name: string | number[];
+};
+export type PeDebugReserved10 = {
+    data: number[];
+};
+export type PeDebugVcFeature = {
+    PreVCPP: number;
+    CCPP: number;
+    GS: number;
+    SDL: number;
+    GuardN: number | null;
 };
 export type PePgoSection = {
     rva: number;
@@ -761,13 +782,37 @@ export type PePgo = {
         Ok?: never;
     })[];
 };
+export type PeIltcg = Record<string, never>;
 /**
- * Unsupported or unreadable debug entries have null content/type.
+ * The build hash is a lowercase hex string when present.
+ */
+export type PeDebugRepro = {
+    hash: string | null;
+};
+export type PeEmbeddedPortablePdb = {
+    uncompressed_size: number;
+    compressed_size: number;
+};
+/**
+ * The checksum is a lowercase hex string.
+ */
+export type PePdbChecksum = {
+    algorithm: string;
+    checksum: string;
+};
+export type PeExDllChars = {
+    bits: number;
+    flags: string[];
+};
+/**
+ * Unsupported entries have null content. Malformed supported entries contain a `$error` object.
  */
 export type PeDebugDirectoryEntry = {
     image: PeDebugDirectoryImage;
     type: string | null;
-    entry: PeCodeView | PeDebugMisc | PePgo | null;
+    entry: PeCodeView | PeFpo | PeDebugMisc | PeDebugReserved10 | PeDebugVcFeature | PePgo | PeIltcg | PeDebugRepro | PeEmbeddedPortablePdb | PePdbChecksum | PeExDllChars | {
+        $error: string;
+    } | null;
 };
 export type PeCertificateImage = {
     dwLength: number;
@@ -809,7 +854,6 @@ export type PeTls = {
         AddressOfCallBacks: number | bigint;
     };
     raw_data: string | null;
-    slot: number | null;
     callbacks: number[] | bigint[] | null;
 };
 /**

@@ -30,6 +30,12 @@ function isBitmapResourceType(type) {
 	return type === '#BITMAP' || type === '#BITMAPS' || type === '#2' || type === 2;
 }
 
+/** @param {PeLite.ResourceName | null} type @returns {'animatedIcons' | 'animatedCursors' | undefined} */
+function animatedResourceKind(type) {
+	if (type === '#ANIICON' || type === '#22' || type === 22) return 'animatedIcons';
+	if (type === '#ANICURSOR' || type === '#21' || type === 21) return 'animatedCursors';
+}
+
 /** Windows bitmap resources contain a DIB without the 14-byte BMP file header.
  * @param {Uint8Array} bytes @returns {ArrayBuffer | undefined}
  */
@@ -75,6 +81,12 @@ function resourceText(bytes, codePage) {
 /** @param {Uint8Array} bytes @param {string} type @param {number} codePage @returns {ResourceContent} */
 function describeResource(bytes, type, codePage) {
 	const header = String.fromCharCode(...bytes.subarray(0, 256));
+	const animationKind = animatedResourceKind(type);
+	if (animationKind || (header.startsWith('RIFF') && header.startsWith('ACON', 8))) {
+		const label = animationKind === 'animatedIcons' ? 'Windows animated icon'
+			: animationKind === 'animatedCursors' ? 'Windows animated cursor' : 'Windows icon or cursor animation';
+		return { format: { label, mime: 'application/x-navi-animation', extension: 'ani' } };
+	}
 	const match = resourceSignatures.find(({ signature, offset, prefix }) =>
 		header.startsWith(signature, offset) && (!prefix || header.startsWith(prefix)));
 	if (match) return { format: match.format };

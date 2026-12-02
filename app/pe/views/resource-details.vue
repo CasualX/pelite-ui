@@ -1,5 +1,6 @@
 <link rel="component" href="../../components/property-grid.vue">
 <link rel="component" href="resource-format.vue.js">
+<link rel="component" href="resource-animation.vue">
 
 <script>
 /** @param {string[]} path @param {string} name @param {string} extension */
@@ -14,6 +15,7 @@ function resourceDownloadName(path, name, extension) {
 
 const ResourceDetails = Vue.defineComponent({
 	template: '#resource-details',
+	components: { ResourceAnimation },
 	props: {
 		entry: { type: Object, default: null },
 		path: { type: Array, required: true },
@@ -53,8 +55,12 @@ const ResourceDetails = Vue.defineComponent({
 			const content = this.content;
 			if (!content) return;
 			if (content.text !== undefined) return 'text';
+			if (content.format.extension === 'ani') return 'animation';
 			if (content.format.extension === 'dib' && !content.bitmapHeader) return;
 			return content.format.mime.split('/')[0];
+		},
+		animation() {
+			return this.previewKind === 'animation' && this.bytes ? parseResourceAnimation(this.bytes) : null;
 		},
 		metadata() {
 			const resource = this.resourceEntry;
@@ -117,7 +123,9 @@ const ResourceDetails = Vue.defineComponent({
 		<property-grid v-if="resourceEntry" :list="metadata" :interpretations="metadataColumns" label="Resource metadata"></property-grid>
 		<div v-if="content" class="resource-details__preview">
 			<h3>Preview</h3>
-			<p v-if="previewFailed" role="status">The browser couldn’t preview this file. You can still download it.</p>
+			<p v-if="previewFailed || (previewKind === 'animation' && !animation)" role="status">The browser couldn’t preview this file. You can still download it.</p>
+			<resource-animation v-else-if="animation" :animation="animation" :label="'Preview of ' + filename"
+				@load="readPreviewMetadata" @error="previewFailed = true"></resource-animation>
 			<template v-else-if="previewKind === 'text'">
 				<p v-if="content.truncated">Showing the first 64 KiB.</p>
 				<pre tabindex="0" aria-label="Text preview">{{ content.text }}</pre>

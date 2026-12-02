@@ -1,9 +1,6 @@
 <link rel="component" href="../../components/property-grid.vue">
 
 <script>
-// The upstream JavaScript declarations still describe the older debug payloads.
-/** @typedef {{ PreVCPP: number, CCPP: number, GS: number, SDL: number, GuardN: number }} DebugVcFeature */
-/** @typedef {PeLite.PeDebugDirectoryEntry['entry'] | DebugVcFeature | { hash: string | null } | { bits: number, flags: string[] } | { $error: string }} DebugEntry */
 /** @typedef {PeLite.PeDebugDirectoryImage & { type: string, image: PeLite.PeDebugDirectoryImage, payload: ReturnType<typeof debugEntryDetails> }} DebugDirectoryRow */
 
 /** @param {unknown} row @param {string} field @returns {string} */
@@ -11,7 +8,7 @@ function formatDebugField(row, field) {
 	return formatPropertyGridHex((/** @type {Record<string, unknown>} */ (row))[field]);
 }
 
-/** @param {DebugEntry} entry */
+/** @param {PeLite.PeDebugDirectoryEntry['entry']} entry */
 function debugEntryDetails(entry) {
 	if (!entry) return null;
 	if ('$error' in entry) return { fields: { Error: entry.$error } };
@@ -28,8 +25,15 @@ function debugEntryDetails(entry) {
 			sections: entry.sections.map(section => section.Ok ?? { error: section.Err }),
 		};
 	}
+	if ('functions' in entry) return { fields: { 'Function count': entry.functions.length }, functions: entry.functions };
+	if ('data' in entry) return { fields: { 'Raw bytes': entry.data.map(byte => byte.toString(16).padStart(2, '0')).join(' ') } };
+	if ('uncompressed_size' in entry) {
+		return { fields: { 'Uncompressed size': entry.uncompressed_size, 'Compressed size': entry.compressed_size } };
+	}
+	if ('algorithm' in entry) return { fields: { Algorithm: entry.algorithm, Checksum: entry.checksum } };
 	if ('hash' in entry) return { fields: { Hash: entry.hash ?? 'None (marker only)' } };
 	if ('bits' in entry) return { fields: { Bitmask: entry.bits, Flags: entry.flags.join('\n') || 'None' } };
+	if (Object.keys(entry).length === 0) return { fields: { Data: 'Marker only' } };
 	return { fields: entry };
 }
 
@@ -56,6 +60,11 @@ const ViewDebugDirectory = Vue.defineComponent({
 			{ title: 'Field', width: firstColumnWidth, format: (value, field) => String(field) },
 			{ title: 'Value', format: formatPropertyGridHex },
 		]);
+		/** @type {[string, keyof PeLite.PeFpoFunction][]} */
+		const fpoFields = [
+			['Start offset', 'ulOffStart'], ['Function size', 'cbProcSize'], ['Locals (DWORDs)', 'cdwLocals'],
+			['Params (DWORDs)', 'cdwParams'], ['Prolog size', 'cbProlog'], ['Flags', 'fFlags'],
+		];
 		return {
 			selectedEntryIndex: 0,
 			entryColumns: /** @type {PropertyGridColumn[]} */ ([
@@ -74,6 +83,10 @@ const ViewDebugDirectory = Vue.defineComponent({
 				} },
 			]),
 			payloadColumns,
+			fpoColumns: fpoFields.map(([title, field]) => ({
+				title, style: { textAlign: 'right' },
+				format: (/** @type {unknown} */ row) => formatDebugField(row, field),
+			})),
 			sectionColumns: /** @type {PropertyGridColumn[]} */ ([
 				{ title: 'Name', width: firstColumnWidth, format: row => formatDebugField(row, 'name') },
 				{ title: 'RVA', width: '7rem', kind: row => typeof (/** @type {PeLite.PePgoSection} */ (row)).rva === 'number' ? 'rva' : undefined,
@@ -101,6 +114,8 @@ const ViewDebugDirectory = Vue.defineComponent({
 			<template v-if="selectedEntry.payload">
 				<property-grid :list="selectedEntry.payload.fields" :interpretations="payloadColumns"
 					:label="'Debug entry ' + (selectedEntryIndex + 1) + ' data'"></property-grid>
+				<property-grid v-if="selectedEntry.payload.functions?.length" :list="selectedEntry.payload.functions" :interpretations="fpoColumns"
+					min-width="37rem" label="FPO functions"></property-grid>
 				<template v-if="selectedEntry.payload.sections">
 					<property-grid v-if="selectedEntry.payload.sections.length" :list="selectedEntry.payload.sections"
 						:interpretations="sectionColumns" min-width="24rem" label="PGO sections"></property-grid>
